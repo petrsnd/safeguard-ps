@@ -243,7 +243,7 @@ Register-SgPsTestCleanup -Description "Delete test user" -Action {
 | **Data Types** | 8 | safeguard-ps.psm1 | Platforms, timezones, transfer protocols, providers |
 | **Management Shell** | 4 | safeguard-ps.psm1 | Get-SafeguardCommand, Get-SafeguardBanner |
 | **Asset Management** | 11 | assets.psm1 | Asset CRUD, search, edit |
-| **Asset Accounts** | 57 | assets.psm1 | Account CRUD, password, enable/disable, search; partition-scoped account resolution; elevation-group string output, selectors, replacement, clearing, failures, and unrelated-property preservation |
+| **Asset Accounts** | 57 | assets.psm1 | Account CRUD, password, enable/disable, search; partition-scoped account resolution; elevation-group string output, selectors, replacement, clearing, failures, and unrelated-property preservation; creation with application classification, namespaces, and complete account objects |
 | **Asset Partitions** | 13 | assetpartitions.psm1 | Partition CRUD, owners, enter/exit context |
 | **Tags** | 14 | tags.psm1 | Tag CRUD, asset/account tagging |
 | **User Groups** | 38 | groups.psm1 | Group CRUD, membership, directory sync options (16 directory-conditional) |
@@ -321,6 +321,14 @@ Register-SgPsTestCleanup -Description "Delete test user" -Action {
   optionally `SGPS_USERGROUP_DOMAIN`. Use a group whose members are not existing Safeguard users; users
   synchronized during the run are removed in cleanup. The suite creates and removes its own External
   Federation provider as the alternate primary provider. These tests skip when the variables are unset.
+- **AssetAccounts (API-key application accounts)** — Classification on a supporting platform needs an
+  asset whose platform reports `PasswordFeatureProperties.SupportsApiKeyApplicationAccounts`. When no
+  such platform can be created (built-in support is currently Starling Connect only), set
+  `SGPS_APIKEY_ASSET` (asset name or ID) to an existing supporting asset. The suite creates and removes
+  its own application accounts on it without changing the asset. Optionally set
+  `SGPS_APIKEY_ORDINARY_ACCOUNT` to a remote user that is not yet an account on the asset, plus
+  `SGPS_APIKEY_ORDINARY_DOMAIN` if the directory requires a domain, to also verify an ordinary account.
+  These tests skip when the variables are unset.
 
 Run `pwsh -NoProfile -File .\test\Test-SslCertificateAssignmentShape.ps1` for local,
 non-network regression checks of zero, singleton, and multiple assignment collections.
