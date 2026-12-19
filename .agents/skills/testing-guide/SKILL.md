@@ -36,8 +36,9 @@ For table-driven request-shape coverage, dot-source `test/Unit/RequestShapeContr
 module and case data, as in `test/Unit/assetpartitions/request-shape.Tests.ps1`. List all expected
 requests in order and use API-shaped response fixtures. Assert the exact query and payload,
 including unrelated fields that must survive a read-modify-write. Optional keys (`Service`,
-`JsonShape`, `ManifestModules`) are described in `test/README.md`; use `ManifestModules` for
-`certificates` and the root module instead of importing their `.psm1` files.
+`JsonShape`, `ManifestModules`, `SpsModules`) are described in `test/README.md`; use `ManifestModules` for
+`certificates` and the root module instead of importing their `.psm1` files, and always set `Modules`
+(`@()` when empty). Use `SpsModules` to record `Invoke-SafeguardSpsMethod` calls as `Sps` requests.
 
 `test/Unit/_contract/` holds contract tests (`-Module _contract`) that statically check every export
 and `src/` file for manifest consistency, help, naming, boilerplate, `ConvertTo-Json -Depth 100`, and

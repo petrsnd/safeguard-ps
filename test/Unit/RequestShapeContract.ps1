@@ -7,6 +7,10 @@
 # A request specifies Route ("METHOD RelativeUrl"), optional Service (default Core), optional Query
 # and Body, JsonBody, or JsonShape (raw JSON compared by structure), and an optional Response fixture.
 # A case with Throws specifies an expected error message.
+# Optional SpsModules lists modules whose Invoke-SafeguardSpsMethod calls are recorded as Service Sps,
+# with Parameters as Query. A Sps request may specify Options, a hashtable of the bound Accept,
+# ContentType, ExtraHeaders, InFile, OutFile, JsonOutput, and BodyOutput values (default none). Its
+# Response mimics what Invoke-SafeguardSpsMethod returns for the switches used.
 
 BeforeAll {
     Import-Module (Join-Path $PSScriptRoot 'UnitTestHelpers.psm1')
@@ -62,6 +66,29 @@ BeforeEach {
                 -Parameters $Parameters -Body (ConvertTo-SgPsRequestShape $Body) -JsonBody $JsonBody
         }
     }
+    foreach ($moduleName in @($SpsModules)) {
+        if (-not $moduleName) { continue }
+        Mock Invoke-SafeguardSpsMethod -ModuleName $moduleName {
+            $options = @{}
+            foreach ($name in 'Accept', 'ContentType', 'ExtraHeaders', 'InFile', 'OutFile', 'JsonOutput', 'BodyOutput') {
+                if ($PesterBoundParameters.ContainsKey($name)) {
+                    $value = $PesterBoundParameters[$name]
+                    if ($value -is [System.Management.Automation.SwitchParameter]) { $value = $value.IsPresent }
+                    $options[$name] = $value
+                }
+            }
+            try {
+                Invoke-SgPsUnitRequestMock $script:RequestMock 'Sps' $Method $RelativeUrl `
+                    -Parameters $Parameters -Body (ConvertTo-SgPsRequestShape $Body) -JsonBody $JsonBody
+            }
+            finally {
+                $requests = $script:RequestMock.Requests
+                if ($requests.Count -gt 0) {
+                    $requests[$requests.Count - 1] | Add-Member -NotePropertyName Options -NotePropertyValue (ConvertTo-SgPsRequestShape $options) -Force
+                }
+            }
+        }
+    }
 }
 
 It '<Case>' -ForEach $Cases {
@@ -113,6 +140,12 @@ It '<Case>' -ForEach $Cases {
         }
         else {
             $actual.JsonBody | Should -BeExactly ([string]$expected.JsonBody) -Because "$($expected.Route) must send the expected raw JSON"
+        }
+        if ($expected.Service -eq 'Sps') {
+            $expectedOptions = if ($expected.Options) { $expected.Options } else { @{} }
+            ConvertTo-Json -InputObject $actual.Options -Depth 100 -Compress |
+                Should -BeExactly (ConvertTo-Json -InputObject (ConvertTo-SgPsRequestShape $expectedOptions) -Depth 100 -Compress) `
+                    -Because "$($expected.Route) must pass the expected Invoke-SafeguardSpsMethod options"
         }
     }
 }

@@ -195,10 +195,17 @@ the expected write body.
 - A `Response` of `@()` is returned as one empty-array object, as `Invoke-SafeguardMethod` does.
 - `ManifestModules` lists modules to mock that must not be imported from their `.psm1` file: the
   root `safeguard-ps` module, or `certificates`, whose standalone import leaves aliases that break
-  later manifest reloads. With `Modules = @()`, only the manifest is imported.
+  later manifest reloads. With `Modules = @()`, only the manifest is imported. Always set `Modules`
+  (`@()` when empty): an omitted key resolves to a same-named variable from an earlier test file.
+- `SpsModules` also mocks `Invoke-SafeguardSpsMethod` in those modules and records each call as
+  service `Sps`, with its `-Parameters` checked as `Query`. An `Sps` request may add `Options` with the
+  bound `Accept`, `ContentType`, `ExtraHeaders`, `InFile`, `OutFile`, `JsonOutput`, or `BodyOutput`
+  values (switches as booleans); unlisted options must be unbound.
 
 Caller cmdlets in `a2acallers` call `Invoke-RestMethod` with a client certificate rather than
 `Invoke-SafeguardMethod`, so `test/Unit/a2acallers/request-shape.Tests.ps1` mocks that boundary directly.
+`test/Unit/sessionapi/request-shape.Tests.ps1` does the same for `Connect-SafeguardSps`,
+`Disconnect-SafeguardSps`, and `Invoke-SafeguardSpsMethod`.
 
 ## Live policy and welcome wizard validation
 
